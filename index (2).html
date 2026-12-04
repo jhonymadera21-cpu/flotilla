@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Control de Flotilla</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d2026">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Flotilla">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<style>body{margin:0;background:#1d2026;color:#fff;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;text-align:center}
+.c{padding:24px}.c img{width:84px;height:84px;border-radius:20px}.c p{color:#b9c0cc}.c button{margin-top:14px;background:#c8102e;color:#fff;border:0;border-radius:10px;padding:12px 20px;font-size:16px;font-weight:700}</style>
+</head>
+<body>
+<div class="c" id="c"><img src="icon-192.png" alt=""><h2>Control de Flotilla</h2><p id="m">Abriendo…</p></div>
+<script>
+/* ↓↓↓ ÚNICO DATO QUE SE EDITA: la dirección de la aplicación web del script (termina en /exec) ↓↓↓ */
+const API = "https://script.google.com/macros/s/AKfycbyKcuRZYfPdNgWiLVDKlMg1OEfSIiU2KXEhpBmVOA_GqbSwD0R33Xrcrvbs_PHjAkSZ5Q/exec";
+/* ↑↑↑ ---------------------------------------------------------------------------------------- ↑↑↑ */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+const CLAVE = 'flotilla_app_html';
+function abrir(html) {
+  const ini = 'window.FLOTILLA_MODO="pwa";window.FLOTILLA_API=' + JSON.stringify(API) + ';';
+  html = html.replace('/*__MODO__*/', ini).replace(/<head>/i, '<head><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d2026"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Flotilla"><link rel="apple-touch-icon" href="icon-192.png"><link rel="icon" href="icon-192.png">');
+  document.open(); document.write(html); document.close();
+}
+async function guardada() { try { const c = await caches.open('flotilla-app'); const r = await c.match(CLAVE); return r ? await r.text() : null; } catch (e) { return null; } }
+async function guardar(html) { try { const c = await caches.open('flotilla-app'); await c.put(CLAVE, new Response(html, { headers: { 'Content-Type': 'text/html' } })); } catch (e) {} }
+async function bajar() { const r = await fetch(API + '?r=html', { redirect: 'follow' }); if (!r.ok) throw new Error('HTTP ' + r.status); const t = await r.text(); if (t.indexOf('<script') < 0) throw new Error('Respuesta inesperada'); return t; }
+(async function () {
+  const m = document.getElementById('m');
+  if (API.indexOf('http') !== 0) { m.textContent = 'Falta configurar la dirección del servidor en index.html'; return; }
+  const local = await guardada();
+  if (local) {                       // abre al instante con la versión guardada y revisa si hay versión nueva para la próxima vez
+    bajar().then(n => { if (n !== local) guardar(n); }).catch(() => {});
+    abrir(local); return;
+  }
+  try { const n = await bajar(); await guardar(n); abrir(n); }
+  catch (e) { m.innerHTML = 'No se pudo descargar la app. Revisa tu internet.<br><button onclick="location.reload()">Reintentar</button>'; }
+})();
+</script>
+</body>
+</html>
