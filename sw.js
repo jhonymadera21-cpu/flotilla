@@ -1,5 +1,5 @@
 /* Control de Flotilla · trabajador de fondo: guarda la app en el teléfono para que abra al instante y sin señal,
-   y recibe los avisos aunque la app esté cerrada (1.20.0, 30 dic 2026). No lleva claves: los avisos los manda el servidor. */
+   y recibe los avisos aunque la app esté cerrada (1.20.0, 30 dic 2026; 1.20.1: tocar un aviso abre directo lo que dice). No lleva claves: los avisos los manda el servidor. */
 const CACHE = 'flotilla-v2';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'];
@@ -32,11 +32,14 @@ self.addEventListener('push', e => {
 self.addEventListener('notificationclick', e => {
   e.notification.close();
   const d = e.notification.data || {}, r = /^#\/[A-Za-z]+/.test(d.r || '') ? d.r : '';
-  e.waitUntil(ventanas().then(v => {
+  // el iPhone a veces abre la app en el inicio y no en lo que se le pide: se deja anotado a dónde iba, y la app lo lee al abrir
+  const nota = r ? caches.open('flotilla-aviso').then(c => c.put('https://flotaam.aviso/ir', new Response(JSON.stringify({ r: r, id: d.id, t: Date.now() })))).catch(() => {}) : null;
+  const abre = ventanas().then(v => {
     const c = v.find(x => x.visibilityState === 'visible') || v[0];
     if (!c) return self.clients.openWindow(self.registration.scope + r);
     c.postMessage({ tipo: 'abrir', r: r, id: d.id });
     return c.focus();
-  }));
+  });
+  e.waitUntil(Promise.all([nota, abre]));
 });
-self.addEventListener('message', e => { if (e.data === 'version' && e.ports[0]) e.ports[0].postMessage({ v: 2, avisos: true }); });
+self.addEventListener('message', e => { if (e.data === 'version' && e.ports[0]) e.ports[0].postMessage({ v: 3, avisos: true }); });
