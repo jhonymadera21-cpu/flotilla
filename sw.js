@@ -1,5 +1,5 @@
 /* Control de Flotilla · trabajador de fondo: guarda la app en el teléfono para que abra al instante y sin señal,
-   y recibe los avisos aunque la app esté cerrada (1.20.0). No lleva claves: los avisos los manda el servidor. */
+   y recibe los avisos aunque la app esté cerrada (1.20.0, 30 dic 2026). No lleva claves: los avisos los manda el servidor. */
 const CACHE = 'flotilla-v2';
 const BASE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png',
   'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'];
